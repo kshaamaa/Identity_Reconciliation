@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: identity-reconciliation
+    runtime: node
+    buildCommand: npm install && npm run build && npx prisma migrate deploy
+    startCommand: npm start
+    envVars:
+      - key: DATABASE_URL
+        fromDatabase:
+          name: identity-reconciliation-db
+          property: connectionString
+      - key: NODE_ENV
+        value: production
+
+databases:
+  - name: identity-reconciliation-db
+    plan: free
+    databaseName: identity_reconciliation
+    user: identity_user
