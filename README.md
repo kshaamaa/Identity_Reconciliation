@@ -5,10 +5,15 @@ A Node.js + TypeScript REST API service that identifies and consolidates custome
 ## Live Endpoint
 
 ```
-POST https://identity-reconciliation-kygv.onrender.com
+POST https://identity-reconciliation-kygv.onrender.com/identify
 ```
 
 ---
+
+## DashBoard
+
+https://identity-reconciliation-kygv.onrender.com
+
 
 ## Tech Stack
 
