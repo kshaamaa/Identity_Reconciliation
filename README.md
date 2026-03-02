@@ -5,10 +5,8 @@ A Node.js + TypeScript REST API service that identifies and consolidates custome
 ## Live Endpoint
 
 ```
-POST https://<your-render-app>.onrender.com/identify
+POST https://identity-reconciliation-kygv.onrender.com
 ```
-
-> Update this URL once deployed.
 
 ---
 
