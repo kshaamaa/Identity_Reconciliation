@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bitespeed — Identity Reconciliation</title>
+  <style>
+    /* ── Reset & base ──────────────────────────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:        #0f1117;
+      --surface:   #1a1d27;
+      --surface2:  #22263a;
+      --border:    #2e3250;
+      --primary:   #6366f1;
+      --primary-h: #818cf8;
+      --green:     #22c55e;
+      --yellow:    #f59e0b;
+      --red:       #ef4444;
+      --text:      #e2e8f0;
+      --muted:     #8892b0;
+      --radius:    12px;
+      --radius-sm: 8px;
+      font-size: 14px;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Inter', 'Segoe UI', system-ui, sans-serif;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Header ───────────────────────────────────────────────────────────── */
+    header {
+      background: linear-gradient(135deg, #1e1b4b 0%, #312e81 50%, #1e1b4b 100%);
+      border-bottom: 1px solid var(--border);
+      padding: 20px 32px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .header-left { display: flex; align-items: center; gap: 14px; }
+    .logo {
+      width: 44px; height: 44px;
+      background: var(--primary);
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 22px; font-weight: 800; color: #fff; letter-spacing: -1px;
+    }
+    header h1 { font-size: 1.25rem; font-weight: 700; color: #fff; }
+    header p  { font-size: 0.8rem; color: #a5b4fc; margin-top: 2px; }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: rgba(99,102,241,0.2); border: 1px solid var(--primary);
+      color: #a5b4fc; font-size: 0.75rem; padding: 4px 12px; border-radius: 99px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); animation: pulse 2s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
+
+    /* ── Main layout ─────────────────────────────────────────────────────── */
+    main {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 400px 1fr;
+      grid-template-rows: auto 1fr;
+      gap: 0;
+      max-width: 1400px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 28px 24px;
+      gap: 24px;
+    }
+    @media (max-width: 900px) {
+      main { grid-template-columns: 1fr; }
+    }
+
+    /* ── Card ─────────────────────────────────────────────────────────────── */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+    }
+    .card-title {
+      font-size: 0.95rem; font-weight: 600; color: var(--text);
+      display: flex; align-items: center; gap: 8px;
+    }
+    .card-body { padding: 20px; }
+
+    /* ── Form ─────────────────────────────────────────────────────────────── */
+    .form-group { margin-bottom: 16px; }
+    label { display: block; font-size: 0.78rem; font-weight: 500; color: var(--muted); margin-bottom: 6px; }
+    input[type="text"], input[type="email"] {
+      width: 100%;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
+      padding: 10px 14px;
+      color: var(--text);
+      font-size: 0.9rem;
+      transition: border-color .2s;
+      outline: none;
+    }
+    input:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,.15); }
+    input::placeholder { color: #4a5568; }
+
+    /* ── Buttons ──────────────────────────────────────────────────────────── */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 7px;
+      padding: 10px 20px; border-radius: var(--radius-sm);
+      font-size: 0.88rem; font-weight: 600; cursor: pointer;
+      border: none; transition: all .2s; text-align: center;
+    }
+    .btn-primary {
+      background: var(--primary); color: #fff; width: 100%;
+    }
+    .btn-primary:hover { background: var(--primary-h); }
+    .btn-primary:disabled { opacity: .5; cursor: not-allowed; }
+    .btn-outline {
+      background: transparent; border: 1px solid var(--border);
+      color: var(--muted); font-size: 0.78rem; padding: 6px 12px;
+    }
+    .btn-outline:hover { border-color: var(--primary); color: var(--primary-h); }
+    .btn-danger {
+      background: transparent; border: 1px solid rgba(239,68,68,.4);
+      color: var(--red); font-size: 0.78rem; padding: 6px 14px;
+    }
+    .btn-danger:hover { background: rgba(239,68,68,.1); }
+    .btn-seed {
+      background: rgba(245,158,11,.15); border: 1px solid rgba(245,158,11,.4);
+      color: var(--yellow); font-size: 0.78rem; padding: 6px 14px;
+    }
+    .btn-seed:hover { background: rgba(245,158,11,.25); }
+
+    /* ── Quick-test scenarios ─────────────────────────────────────────────── */
+    .scenarios { display: flex; flex-direction: column; gap: 8px; }
+    .scenario-btn {
+      text-align: left; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 10px 14px; cursor: pointer;
+      transition: all .2s; color: var(--text);
+    }
+    .scenario-btn:hover { border-color: var(--primary); background: rgba(99,102,241,.08); }
+    .scenario-btn .s-title { font-size: 0.82rem; font-weight: 600; }
+    .scenario-btn .s-desc { font-size: 0.75rem; color: var(--muted); margin-top: 3px; }
+    .scenario-btn code { font-family: 'Fira Code', monospace; font-size: 0.72rem; color: #a5b4fc; }
+
+    /* ── Right column ──────────────────────────────────────────────────────── */
+    .right-col { display: flex; flex-direction: column; gap: 24px; }
+
+    /* ── Response panel ────────────────────────────────────────────────────── */
+    .response-box {
+      background: var(--bg); border-radius: var(--radius-sm);
+      padding: 16px; font-family: 'Fira Code', 'Courier New', monospace;
+      font-size: 0.82rem; color: #a5b4fc;
+      min-height: 120px; white-space: pre-wrap; word-break: break-word;
+      line-height: 1.7;
+    }
+    .response-box.empty { color: #3d4465; font-style: italic; font-family: inherit; }
+    .response-meta {
+      display: flex; align-items: center; gap: 10px; margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .status-pill {
+      font-size: 0.72rem; font-weight: 700; padding: 3px 10px; border-radius: 99px;
+    }
+    .status-200 { background: rgba(34,197,94,.15); color: var(--green); }
+    .status-4xx { background: rgba(239,68,68,.15); color: var(--red); }
+    .status-time { font-size: 0.72rem; color: var(--muted); }
+
+    /* ── Highlighted JSON ─────────────────────────────────────────────────── */
+    .json-key   { color: #7c9fef; }
+    .json-str   { color: #a8d979; }
+    .json-num   { color: #f4a261; }
+    .json-bool  { color: #e9c46a; }
+    .json-null  { color: #aaa; }
+
+    /* ── Visual contact card ──────────────────────────────────────────────── */
+    .contact-visual {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 14px;
+    }
+    @media (max-width: 600px) { .contact-visual { grid-template-columns: 1fr; } }
+    .info-tile {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: var(--radius-sm); padding: 12px 14px;
+    }
+    .info-tile .ti-label { font-size: 0.7rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+    .info-tile .ti-val { font-size: 0.85rem; color: var(--text); margin-top: 5px; font-weight: 500; }
+    .tag {
+      display: inline-block; font-size: 0.68rem; font-weight: 600; padding: 2px 8px;
+      border-radius: 99px; margin: 3px 3px 0 0;
+    }
+    .tag-primary { background: rgba(99,102,241,.2); color: var(--primary-h); }
+    .tag-secondary { background: rgba(245,158,11,.15); color: var(--yellow); }
+    .tag-id { background: rgba(34,197,94,.12); color: var(--green); }
+    .tag-email { background: rgba(99,102,241,.1); color: #a5b4fc; border: 1px solid rgba(99,102,241,.3); }
+    .tag-phone { background: rgba(16,185,129,.1); color: #6ee7b7; border: 1px solid rgba(16,185,129,.3); }
+
+    /* ── Database table ───────────────────────────────────────────────────── */
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+    thead tr { background: var(--surface2); }
+    th { padding: 10px 14px; text-align: left; color: var(--muted); font-weight: 600;
+         font-size: 0.72rem; text-transform: uppercase; letter-spacing: .05em;
+         border-bottom: 1px solid var(--border); white-space: nowrap; }
+    td { padding: 10px 14px; border-bottom: 1px solid var(--border);
+         color: var(--text); vertical-align: middle; }
+    tr:last-child td { border-bottom: none; }
+    tr.primary-row td:first-child { border-left: 3px solid var(--primary); }
+    tr.secondary-row td:first-child { border-left: 3px solid var(--yellow); }
+    tr:hover td { background: rgba(255,255,255,.02); }
+    .prec-badge {
+      display: inline-flex; align-items: center; gap: 4px;
+      font-size: 0.7rem; font-weight: 600; padding: 2px 8px; border-radius: 99px;
+    }
+    .prec-primary   { background: rgba(99,102,241,.2); color: var(--primary-h); }
+    .prec-secondary { background: rgba(245,158,11,.15); color: var(--yellow); }
+    .empty-row td { text-align: center; color: var(--muted); font-style: italic; padding: 32px; }
+
+    /* ── Spinner ──────────────────────────────────────────────────────────── */
+    .spinner { width: 16px; height: 16px; border: 2px solid rgba(255,255,255,.2);
+               border-top-color: #fff; border-radius: 50%; animation: spin .6s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── Toast ────────────────────────────────────────────────────────────── */
+    #toast {
+      position: fixed; bottom: 24px; right: 24px;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); padding: 12px 20px; border-radius: var(--radius-sm);
+      font-size: 0.85rem; opacity: 0; transform: translateY(8px);
+      transition: all .3s; pointer-events: none; z-index: 9999;
+      max-width: 320px;
+    }
+    #toast.show { opacity: 1; transform: translateY(0); }
+    #toast.toast-ok   { border-color: var(--green); }
+    #toast.toast-err  { border-color: var(--red); }
+    #toast.toast-warn { border-color: var(--yellow); }
+
+    /* ── Misc ──────────────────────────────────────────────────────────────── */
+    .section-title {
+      font-size: 0.7rem; font-weight: 600; text-transform: uppercase;
+      letter-spacing: .07em; color: var(--muted); margin-bottom: 10px;
+    }
+    .divider { height: 1px; background: var(--border); margin: 16px 0; }
+    .mono { font-family: 'Fira Code', monospace; }
+    .text-muted { color: var(--muted); }
+    .flex-between { display: flex; align-items: center; justify-content: space-between; }
+    .gap-2 { gap: 8px; }
+  </style>
+</head>
+<body>
+
+<!-- ── HEADER ────────────────────────────────────────────────────────────── -->
+<header>
+  <div class="header-left">
+    <div class="logo">B</div>
+    <div>
+      <h1>Bitespeed — Identity Reconciliation</h1>
+      <p>FluxKart.com · Doc Brown's customer identity service</p>
+    </div>
+  </div>
+  <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+    <span class="badge"><span class="dot"></span>API Live on :3000</span>
+    <button class="btn btn-seed" onclick="seedDB()">🌱 Seed Demo Data</button>
+    <button class="btn btn-danger" onclick="clearDB()">🗑 Clear All</button>
+  </div>
+</header>
+
+<!-- ── MAIN ───────────────────────────────────────────────────────────────── -->
+<main>
+
+  <!-- LEFT COLUMN -->
+  <div style="display:flex;flex-direction:column;gap:24px;">
+
+    <!-- Identify form -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">⚡ POST /identify</span>
+      </div>
+      <div class="card-body">
+        <div class="form-group">
+          <label>Email <span class="text-muted">(optional)</span></label>
+          <input type="email" id="inp-email" placeholder="e.g. lorraine@hillvalley.edu" />
+        </div>
+        <div class="form-group">
+          <label>Phone Number <span class="text-muted">(optional)</span></label>
+          <input type="text" id="inp-phone" placeholder="e.g. 123456" />
+        </div>
+        <button class="btn btn-primary" id="submit-btn" onclick="submitIdentify()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg>
+          Identify Contact
+        </button>
+      </div>
+    </div>
+
+    <!-- Quick test scenarios -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">🧪 Spec Test Scenarios</span>
+        <span class="text-muted" style="font-size:.72rem;">Click to pre-fill</span>
+      </div>
+      <div class="card-body">
+        <p class="section-title">Scenario A — Lorraine / McFly cluster</p>
+        <div class="scenarios">
+          <div class="scenario-btn" onclick="prefill('mcfly@hillvalley.edu','123456')">
+            <div class="s-title">mcfly + 123456</div>
+            <div class="s-desc">Expect: lorraine = primary, mcfly = secondary</div>
+          </div>
+          <div class="scenario-btn" onclick="prefill(null,'123456')">
+            <div class="s-title">Phone only — 123456</div>
+            <div class="s-desc">Same consolidated cluster via phone match</div>
+          </div>
+          <div class="scenario-btn" onclick="prefill('lorraine@hillvalley.edu',null)">
+            <div class="s-title">lorraine email only</div>
+            <div class="s-desc">Same consolidated cluster via email match</div>
+          </div>
+          <div class="scenario-btn" onclick="prefill('mcfly@hillvalley.edu',null)">
+            <div class="s-title">mcfly email only</div>
+            <div class="s-desc">Same consolidated cluster via email match</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <p class="section-title">Scenario B — George + Biff merge</p>
+        <div class="scenarios">
+          <div class="scenario-btn" onclick="prefill('george@hillvalley.edu','919191')">
+            <div class="s-title">george + 919191</div>
+            <div class="s-desc">Independent primary cluster</div>
+          </div>
+          <div class="scenario-btn" onclick="prefill('biffsucks@hillvalley.edu','717171')">
+            <div class="s-title">biffsucks + 717171</div>
+            <div class="s-desc">Independent primary cluster</div>
+          </div>
+          <div class="scenario-btn" onclick="prefill('george@hillvalley.edu','717171')" style="border-color:rgba(99,102,241,.4)">
+            <div class="s-title">🔗 BRIDGE: george + 717171</div>
+            <div class="s-desc">Links two primaries → george stays primary, biff demoted</div>
+          </div>
+        </div>
+
+        <div class="divider"></div>
+        <p class="section-title">Scenario C</p>
+        <div class="scenarios">
+          <div class="scenario-btn" onclick="prefill('doc@hillvalley.edu','000000')">
+            <div class="s-title">doc + 000000 (brand new)</div>
+            <div class="s-desc">New customer → fresh primary, empty secondaries</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- RIGHT COLUMN -->
+  <div class="right-col">
+
+    <!-- Response -->
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">📨 Response</span>
+        <button class="btn btn-outline" onclick="clearResponse()">Clear</button>
+      </div>
+      <div class="card-body">
+        <div id="response-meta" class="response-meta" style="display:none"></div>
+        <div id="response-visual" class="contact-visual" style="display:none"></div>
+        <div id="response-box" class="response-box empty">
+          Submit a request to see the response here...
+        </div>
+      </div>
+    </div>
+
+    <!-- Database snapshot -->
+    <div class="card" style="flex:1">
+      <div class="card-header">
+        <span class="card-title">🗄 Database — Contact Table</span>
+        <div style="display:flex;gap:8px;align-items:center;">
+          <span id="row-count" class="text-muted" style="font-size:.75rem;"></span>
+          <button class="btn btn-outline" onclick="loadContacts()">↻ Refresh</button>
+        </div>
+      </div>
+      <div class="card-body" style="padding:0">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>ID</th>
+                <th>Email</th>
+                <th>Phone</th>
+                <th>Precedence</th>
+                <th>Linked To</th>
+                <th>Created</th>
+              </tr>
+            </thead>
+            <tbody id="contacts-tbody">
+              <tr class="empty-row"><td colspan="6">Loading contacts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- Toast -->
+<div id="toast"></div>
+
+<script>
+  // ── Toast ────────────────────────────────────────────────────────────────
+  let toastTimer;
+  function showToast(msg, type = 'ok') {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.className = `show toast-${type}`;
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.className = '', 3000);
+  }
+
+  // ── Prefill form ─────────────────────────────────────────────────────────
+  function prefill(email, phone) {
+    document.getElementById('inp-email').value = email || '';
+    document.getElementById('inp-phone').value = phone || '';
+    document.getElementById('inp-email').focus();
+    showToast('Form pre-filled — click Identify to submit', 'ok');
+  }
+
+  // ── JSON syntax highlight ─────────────────────────────────────────────────
+  function highlight(json) {
+    const s = JSON.stringify(json, null, 2);
+    return s
+      .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+      .replace(/("(\\u[a-zA-Z0-9]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+\-]?\d+)?)/g, m => {
+        let cls = 'json-num';
+        if (/^"/.test(m)) cls = /:$/.test(m) ? 'json-key' : 'json-str';
+        else if (/true|false/.test(m)) cls = 'json-bool';
+        else if (/null/.test(m)) cls = 'json-null';
+        return `<span class="${cls}">${m}</span>`;
+      });
+  }
+
+  // ── Render visual contact card ────────────────────────────────────────────
+  function renderVisual(contact) {
+    const c = contact;
+    const emailTags = c.emails.map(e => `<span class="tag tag-email">✉ ${e}</span>`).join('');
+    const phoneTags = c.phoneNumbers.map(p => `<span class="tag tag-phone">📞 ${p}</span>`).join('');
+    const secTags  = c.secondaryContactIds.length
+      ? c.secondaryContactIds.map(id => `<span class="tag tag-id">#${id}</span>`).join('')
+      : '<span style="color:var(--muted);font-size:.78rem">none</span>';
+
+    return `
+      <div class="info-tile">
+        <div class="ti-label">Primary Contact ID</div>
+        <div class="ti-val"><span class="tag tag-primary"># ${c.primaryContatctId}</span></div>
+      </div>
+      <div class="info-tile">
+        <div class="ti-label">Secondary Contact IDs</div>
+        <div class="ti-val">${secTags}</div>
+      </div>
+      <div class="info-tile">
+        <div class="ti-label">Emails (primary first)</div>
+        <div class="ti-val">${emailTags}</div>
+      </div>
+      <div class="info-tile">
+        <div class="ti-label">Phone Numbers (primary first)</div>
+        <div class="ti-val">${phoneTags}</div>
+      </div>
+    `;
+  }
+
+  // ── Clear response ────────────────────────────────────────────────────────
+  function clearResponse() {
+    document.getElementById('response-box').innerHTML = 'Submit a request to see the response here...';
+    document.getElementById('response-box').className = 'response-box empty';
+    document.getElementById('response-meta').style.display = 'none';
+    document.getElementById('response-visual').style.display = 'none';
+  }
+
+  // ── Submit /identify ──────────────────────────────────────────────────────
+  async function submitIdentify() {
+    const email = document.getElementById('inp-email').value.trim() || null;
+    const phone = document.getElementById('inp-phone').value.trim() || null;
+
+    if (!email && !phone) {
+      showToast('Please enter at least one of email or phone number', 'err');
+      return;
+    }
+
+    const btn = document.getElementById('submit-btn');
+    btn.disabled = true;
+    btn.innerHTML = '<div class="spinner"></div> Identifying...';
+
+    const body = {};
+    if (email) body.email = email;
+    if (phone) body.phoneNumber = phone;
+
+    const t0 = performance.now();
+    try {
+      const res = await fetch('/identify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      });
+      const ms = Math.round(performance.now() - t0);
+      const data = await res.json();
+
+      // Meta bar
+      const meta = document.getElementById('response-meta');
+      meta.style.display = 'flex';
+      meta.innerHTML = `
+        <span class="status-pill ${res.ok ? 'status-200' : 'status-4xx'}">${res.status} ${res.ok ? 'OK' : 'Error'}</span>
+        <span class="status-time">⏱ ${ms}ms</span>
+        <span class="status-time">POST /identify</span>
+      `;
+
+      // Visual card
+      const visual = document.getElementById('response-visual');
+      if (res.ok && data.contact) {
+        visual.style.display = 'grid';
+        visual.innerHTML = renderVisual(data.contact);
+      } else {
+        visual.style.display = 'none';
+      }
+
+      // Raw JSON
+      const box = document.getElementById('response-box');
+      box.className = 'response-box';
+      box.innerHTML = highlight(data);
+
+      if (res.ok) showToast('Contact identified successfully!', 'ok');
+      else        showToast(data.error || 'Error occurred', 'err');
+
+      // Auto-refresh the table
+      loadContacts();
+    } catch (err) {
+      document.getElementById('response-box').className = 'response-box';
+      document.getElementById('response-box').textContent = 'Network error: ' + err.message;
+      showToast('Network error — is the server running?', 'err');
+    } finally {
+      btn.disabled = false;
+      btn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 20-7z"/></svg> Identify Contact';
+    }
+  }
+
+  // ── Load contacts table ───────────────────────────────────────────────────
+  async function loadContacts() {
+    try {
+      const res = await fetch('/contacts');
+      const data = await res.json();
+      const contacts = data.contacts || [];
+
+      document.getElementById('row-count').textContent = `${contacts.length} row${contacts.length !== 1 ? 's' : ''}`;
+
+      const tbody = document.getElementById('contacts-tbody');
+      if (contacts.length === 0) {
+        tbody.innerHTML = '<tr class="empty-row"><td colspan="6">No contacts in database — click "Seed Demo Data" to populate</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = contacts.map(c => {
+        const isPrimary = c.linkPrecedence === 'primary';
+        const created = new Date(c.createdAt).toLocaleDateString('en-US', { month:'short', day:'numeric', year:'numeric' });
+        return `
+          <tr class="${isPrimary ? 'primary-row' : 'secondary-row'}">
+            <td><span class="tag ${isPrimary ? 'tag-primary' : 'tag-secondary'}">#${c.id}</span></td>
+            <td class="mono" style="font-size:.78rem">${c.email || '<span class="text-muted">—</span>'}</td>
+            <td class="mono">${c.phoneNumber || '<span class="text-muted">—</span>'}</td>
+            <td><span class="prec-badge ${isPrimary ? 'prec-primary' : 'prec-secondary'}">${isPrimary ? '⭐ primary' : '🔗 secondary'}</span></td>
+            <td>${c.linkedId ? `<span class="tag tag-id">#${c.linkedId}</span>` : '<span class="text-muted">—</span>'}</td>
+            <td class="text-muted">${created}</td>
+          </tr>`;
+      }).join('');
+    } catch (err) {
+      document.getElementById('contacts-tbody').innerHTML =
+        `<tr class="empty-row"><td colspan="6">Could not load contacts: ${err.message}</td></tr>`;
+    }
+  }
+
+  // ── Seed demo data ────────────────────────────────────────────────────────
+  async function seedDB() {
+    if (!confirm('This will WIPE all contacts and seed fresh demo data from the spec. Continue?')) return;
+    try {
+      const res = await fetch('/seed', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showToast(`✅ ${data.message}`, 'ok');
+        clearResponse();
+        loadContacts();
+      } else {
+        showToast(data.error || 'Seed failed', 'err');
+      }
+    } catch (err) {
+      showToast('Network error: ' + err.message, 'err');
+    }
+  }
+
+  // ── Clear all contacts ────────────────────────────────────────────────────
+  async function clearDB() {
+    if (!confirm('This will permanently DELETE all contacts. Continue?')) return;
+    try {
+      const res = await fetch('/contacts/clear', { method: 'POST' });
+      if (res.ok) {
+        showToast('All contacts deleted', 'warn');
+        clearResponse();
+        loadContacts();
+      } else {
+        showToast('Clear failed', 'err');
+      }
+    } catch (err) {
+      showToast('Network error: ' + err.message, 'err');
+    }
+  }
+
+  // ── Enter key submits form ────────────────────────────────────────────────
+  ['inp-email', 'inp-phone'].forEach(id => {
+    document.getElementById(id).addEventListener('keydown', e => {
+      if (e.key === 'Enter') submitIdentify();
+    });
+  });
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+  loadContacts();
+</script>
+</body>
+</html>
