@@ -1,0 +1,31 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model Contact {
+  id             Int            @id @default(autoincrement())
+  phoneNumber    String?
+  email          String?
+  linkedId       Int?           // the ID of another Contact linked to this one
+  linkPrecedence LinkPrecedence // "primary" if it's the first Contact in the link
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  deletedAt      DateTime?
+
+  // Self-referencing relation
+  linkedContact   Contact?  @relation("ContactLink", fields: [linkedId], references: [id])
+  linkedContacts  Contact[] @relation("ContactLink")
+}
+
+enum LinkPrecedence {
+  primary
+  secondary
+}
